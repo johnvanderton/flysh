@@ -1,0 +1,44 @@
+name: Flysh - Tests fix-124
+
+on:
+  push:
+    branches:
+      - fix-124
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and unit tests
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Checkout de la branche
+      - name: Checkout fix-124
+        uses: actions/checkout@v4
+        with:
+          ref: fix-124
+
+      # 2. Configuration Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # 3. Installation des dépendances
+      - name: Install dependencies
+        run: npm install
+
+      # 4. Compilation TypeScript
+      - name: Build project
+        run: npm run build
+
+      # 5. Exécution des tests unitaires
+      - name: Run unit tests
+        run: npm run "test [*nix]"
+
+      # 6. Résultat
+      - name: Tests completed
+        if: success()
+        run: echo "Build and tests completed successfully!"
