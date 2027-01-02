@@ -1,4 +1,4 @@
-name: Flysh - Bugfix FIX-60
+name: Flysh - Tests fix-60
 
 on:
   push:
