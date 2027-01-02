@@ -1,3 +1,4 @@
+import * as fs from "fs";
 import { DomElement } from "./model/DomElement";
 import { FlyshException } from "./exception/FlyshException";
 import { InputMessage } from "./io/InputMessage"; 
@@ -54,6 +55,7 @@ export class Flysh  {
     private readonly EXCEPTION_ID_1500001200_MESSAGE_VALUE = "No any filter selector found";
     private readonly EXCEPTION_ID_1500001300_MESSAGE_VALUE = "No any 'Paginator' found";
     private readonly EXCEPTION_ID_1500001400_MESSAGE_VALUE = "Timeout value cannot be negative";
+    private readonly EXCEPTION_ID_1500001500_MESSAGE_VALUE = "File not found";
     private readonly EXCEPTION_ID_1500003100_MESSAGE_VALUE = "Exception occurred during process";
     private readonly EXCEPTION_ID_2000000000_MESSAGE_VALUE = "Request(s) timed out";
 
@@ -469,6 +471,35 @@ export class Flysh  {
     }
 
     /**
+     * `validateFilePath()` Method Definition
+     *
+     * Validates that a local filesystem target exists and is a regular file.
+     *
+     * @param uri String that contains the document path on the filesystem
+     */
+    private async validateFilePath(uri : string) : Promise<void> {
+        let stat : fs.Stats;
+        try {
+            stat = await fs.promises.stat(uri);
+        } catch (err) {
+            throw new FlyshException(
+                1500001500,
+                err instanceof Error ? err : new Error(String(err)),
+                this.EXCEPTION_ID_1500001500_MESSAGE_VALUE + ' (' + uri + ')',
+                this.id
+            );
+        }
+        if (!stat.isFile()) {
+            throw new FlyshException(
+                1500001500,
+                new Error('Path is not a file: ' + uri),
+                this.EXCEPTION_ID_1500001500_MESSAGE_VALUE + ' (' + uri + ')',
+                this.id
+            );
+        }
+    }
+
+    /**
      * `fetchDOM()` Method Definition
      * 
      * Fetches and returns the DOM document either from a distant URI or from the filesystem  
@@ -478,20 +509,29 @@ export class Flysh  {
      */
     private async fetchDOM (uri : string) : Promise<any> {
 
+        if (this.filesystem) {
+            await this.validateFilePath(uri);
+        }
+
         let jsdomPromise : Promise<typeof JSDOM>;
+        let timer : ReturnType<typeof setTimeout> | undefined;
 
         /**
          * Creates a 'Promise' which is triggering a schedule's execution of a one-time callback after delay (ms).
          * This Promise will be in a 'race' (see below Promise.race()) with the another 'jsdomPromise' Promise
          */
         let timeOut = new Promise((resolve, reject) => {
-            setTimeout(() => reject(new FlyshException(2000000000,new Error(),this.EXCEPTION_ID_2000000000_MESSAGE_VALUE + ' (' + this.timeout + ' ms)',this.id)), this.timeout);
+            timer = setTimeout(() => reject(new FlyshException(2000000000,new Error(),this.EXCEPTION_ID_2000000000_MESSAGE_VALUE + ' (' + this.timeout + ' ms)',this.id)), this.timeout);
         });
 
         if (this.filesystem) jsdomPromise = JSDOM.fromFile(uri, this.JSDOMOptions);
         else jsdomPromise = JSDOM.fromURL(uri, this.JSDOMOptions);
 
-        return Promise.race([jsdomPromise, timeOut]);
+        try {
+            return await Promise.race([jsdomPromise, timeOut]);
+        } finally {
+            if (timer !== undefined) clearTimeout(timer);
+        }
     }
 
     /**

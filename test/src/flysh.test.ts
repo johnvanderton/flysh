@@ -48,6 +48,50 @@ describe('_________(Flysh Class "Dynamic Tests")_________', () => {
             const f = new Flysh(new InputMessage('.',''));
             await expect(f['harvesting']("./test/dataset/100.htm")).to.be.fulfilled;
         });
+
+        it('[002] Expects fetchDOM() to reject with FlyshException 1500001500 when filesystem path does not exist', async () => {
+            const f = new Flysh(new InputMessage('.',''));
+            const missingPath = './test/dataset/does-not-exist.htm';
+            let caught: any;
+            try {
+                await f['fetchDOM'](missingPath);
+            } catch (err) {
+                caught = err;
+            }
+            expect(caught).to.not.be.undefined;
+            expect(caught.errorID).to.equal(1500001500);
+            expect(caught.message).to.include('File not found');
+            expect(caught.message).to.include(missingPath);
+        });
+
+        it('[003] Expects fetchDOM() to reject with FlyshException 1500001500 when filesystem path is a directory', async () => {
+            const f = new Flysh(new InputMessage('.',''));
+            const dirPath = './test/dataset';
+            let caught: any;
+            try {
+                await f['fetchDOM'](dirPath);
+            } catch (err) {
+                caught = err;
+            }
+            expect(caught).to.not.be.undefined;
+            expect(caught.errorID).to.equal(1500001500);
+            expect(caught.message).to.include(dirPath);
+        });
+
+        it('[004] Expects harvesting() to wrap missing file validation error', async () => {
+            const f = new Flysh(new InputMessage('.',''));
+            const missingPath = './test/dataset/does-not-exist.htm';
+            let caught: any;
+            try {
+                await f['harvesting'](missingPath);
+            } catch (err) {
+                caught = err;
+            }
+            expect(caught).to.not.be.undefined;
+            expect(caught.errorID).to.equal(1500003100);
+            expect(caught.message).to.include('File not found');
+            expect(caught.message).to.include(missingPath);
+        });
     });
 
     describe('>>> After parsing "MF, Multi Family" type page, do : ', () => {
