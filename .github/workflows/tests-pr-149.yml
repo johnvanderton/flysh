@@ -1,0 +1,48 @@
+name: Flysh - PR 149 validation
+
+on:
+  push:
+    branches:
+      - test-pr-149
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Node.js ${{ matrix.node-version }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+
+    steps:
+      - name: Checkout test branch
+        uses: actions/checkout@v6
+        with:
+          ref: test-pr-149
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Clean previous build
+        run: npm run clean
+
+      - name: Build TypeScript
+        run: npm run build
+
+      - name: Run complete test suite
+        run: npm run "test [*nix]"
+
+      - name: Run pagination regression tests
+        run: npx mocha -r ts-node/register test/src
