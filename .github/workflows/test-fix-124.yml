@@ -1,0 +1,47 @@
+name: Flysh - Tests fix-124
+
+on:
+  push:
+    branches:
+      - bugfix/fix-124
+
+  pull_request:
+    branches:
+      - bugfix/fix-124
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and unit tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout bugfix branch
+        uses: actions/checkout@v6
+        with:
+          ref: bugfix/fix-124
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build project
+        run: npm run build
+
+      - name: Run unit tests
+        run: npm run "test [*nix]"
+
+      - name: Display tested commit
+        if: always()
+        run: |
+          echo "Branch: bugfix/fix-124"
+          echo "Commit: $(git rev-parse HEAD)"
+          echo "Node.js: $(node --version)"
+          echo "npm: $(npm --version)"
