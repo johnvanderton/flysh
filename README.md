@@ -153,6 +153,8 @@ let f = new Flysh(IM);
 
 The source code from above informs the **Flysh** instance that the input message `InputMessage` has been linked with a `NavPane` class instance. The `addPaginator()` method has two parameters which include the filter selector that identifies the data area to process and the tag attribute of the underlying 'child' elements. This attribute contains the path to the next page to browse.
 
+For web pages, Flysh resolves pagination links such as `?page=2`, `next.html` and `/archive` against the page URL or its `<base href>` if present. It follows only HTTP and HTTPS links and skips empty, invalid or fragment-only links. Local files still use the paths supplied in the document.
+
 ### **'Complex' example**
 
 This section will attempt to demonstrate the ability to manage different structures in the same **HTML** document. The next case example shows when the data, logically nested, cannot be retrieved from a single treatment. Instead, it becomes necessary to instantiate several `SPC` type classes thanks to the `addFilterSelector()` method.

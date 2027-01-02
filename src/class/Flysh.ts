@@ -226,9 +226,21 @@ export class Flysh  {
      * Updates the 'navmap' ('Paginator') property with the new URIs parsed from the page's navigation pane 
      * 
      * @param inputData Contains an array of URIs from the navigation ('Paginator') pane
+     * @param baseURI Document base URL, including redirects and any HTML base element
      */
-    private updateNavMapURI(inputData : string[]) { 
-        inputData.forEach((e) => {this.navmap.push(e);});
+    private updateNavMapURI(inputData : (string | null)[], baseURI : string) {
+        for (const value of inputData) {
+            if (!value) continue;
+            if (this.filesystem) {
+                this.navmap.push(value);
+                continue;
+            }
+
+            const href = value.trim();
+            if (!href || href.startsWith('#') || !URL.canParse(href, baseURI)) continue;
+            const url = new URL(href, baseURI);
+            if (url.protocol === 'http:' || url.protocol === 'https:') this.navmap.push(url.href);
+        }
     }
 
     /**
@@ -575,7 +587,8 @@ export class Flysh  {
                                 this.parser(// Returns array of parsed URI
                                     this.createWindowSelector(dom),
                                     (<NavPane>(this.navpane)[this.HARVEST_NAVPANE_DOM_STACK_FIRST_OCCURENCE_VALUE]).getFilterSelectorSignature,
-                                    (<NavPane>(this.navpane)[this.HARVEST_NAVPANE_DOM_STACK_FIRST_OCCURENCE_VALUE]).attribute));
+                                    (<NavPane>(this.navpane)[this.HARVEST_NAVPANE_DOM_STACK_FIRST_OCCURENCE_VALUE]).attribute),
+                                dom.window.document.baseURI);
                             this.navmapupdated = true;
                         };
                         this.spc.forEach(element => {
